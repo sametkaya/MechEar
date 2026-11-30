@@ -1,0 +1,121 @@
+{
+  "checkpoint": "runs/clean_only/best.pt",
+  "split": "test",
+  "overall": {
+    "n": 11099,
+    "macro_f1": 0.3515,
+    "accuracy": 0.4245
+  },
+  "raw": {
+    "n": 1009,
+    "macro_f1": 0.7656,
+    "accuracy": 0.8266
+  },
+  "by_noise": {
+    "drone": {
+      "n": 5045,
+      "macro_f1": 0.2987,
+      "accuracy": 0.3768
+    },
+    "tank": {
+      "n": 5045,
+      "macro_f1": 0.3225,
+      "accuracy": 0.3919
+    }
+  },
+  "by_snr": [
+    {
+      "noise_type": "drone",
+      "snr_db": -10.0,
+      "n": 1009,
+      "macro_f1": 0.1094,
+      "accuracy": 0.1417
+    },
+    {
+      "noise_type": "drone",
+      "snr_db": -5.0,
+      "n": 1009,
+      "macro_f1": 0.1588,
+      "accuracy": 0.2131
+    },
+    {
+      "noise_type": "drone",
+      "snr_db": 0.0,
+      "n": 1009,
+      "macro_f1": 0.2689,
+      "accuracy": 0.3598
+    },
+    {
+      "noise_type": "drone",
+      "snr_db": 5.0,
+      "n": 1009,
+      "macro_f1": 0.403,
+      "accuracy": 0.5322
+    },
+    {
+      "noise_type": "drone",
+      "snr_db": 10.0,
+      "n": 1009,
+      "macro_f1": 0.4956,
+      "accuracy": 0.6373
+    },
+    {
+      "noise_type": "tank",
+      "snr_db": -10.0,
+      "n": 1009,
+      "macro_f1": 0.1175,
+      "accuracy": 0.1427
+    },
+    {
+      "noise_type": "tank",
+      "snr_db": -5.0,
+      "n": 1009,
+      "macro_f1": 0.1869,
+      "accuracy": 0.2349
+    },
+    {
+      "noise_type": "tank",
+      "snr_db": 0.0,
+      "n": 1009,
+      "macro_f1": 0.3001,
+      "accuracy": 0.3915
+    },
+    {
+      "noise_type": "tank",
+      "snr_db": 5.0,
+      "n": 1009,
+      "macro_f1": 0.4179,
+      "accuracy": 0.5362
+    },
+    {
+      "noise_type": "tank",
+      "snr_db": 10.0,
+      "n": 1009,
+      "macro_f1": 0.5273,
+      "accuracy": 0.6541
+    }
+  ],
+  "f1_per_class": {
+    "air_conditioner": 0.5734,
+    "airplane": 0.039,
+    "car_horn": 0.4734,
+    "chainsaw": 0.0676,
+    "dog_bark": 0.4753,
+    "drilling": 0.5545,
+    "engine_idling": 0.441,
+    "glass_breaking": 0.2162,
+    "gun_shot": 0.2127,
+    "helicopter": 0.0284,
+    "jackhammer": 0.7571,
+    "siren": 0.5097,
+    "speech_en": 0.2319,
+    "speech_tr": 0.3477,
+    "street_music": 0.4752,
+    "train": 0.2202
+  },
+  "speech_detection": {
+    "precision": 0.988,
+    "recall": 0.2982
+  },
+  "language_accuracy_given_speech_detected": 0.6433
+}

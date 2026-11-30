@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Datasets and feature cache: downloaded or generated locally, not versioned
+dataset/
+mechear_cache/
+*.npz
+
+# Training runs: metrics are kept, weights are not (except the deployed ONNX model)
+runs/**/*.pt
+runs/**/*.onnx
+!runs/v2_online/model.onnx
+_to_delete/
+
+# OS
+Thumbs.db
+.DS_Store

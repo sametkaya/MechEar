@@ -1,0 +1,9 @@
+signal,header_pin,mcasp0_function,soc_ball,wire_color,connects_to
++3V3,1,3.3 V supply,-,red,"VDD of M1-M8; L/R of M2, M4, M6, M8"
+GND,6,ground,-,dark grey,"GND of M1-M8; L/R of M1, M3, M5, M7; R1-R4"
+SCK,12,MCASP0_ACLKX,D25,orange,SCK of M1-M8
+WS,35,MCASP0_AFSX,C26,purple,WS of M1-M8
+SD0,38,MCASP0_AXR0,F23,green,SD of M1 (left slot) and M2 (right slot)
+SD1,40,MCASP0_AXR1,B25,blue,SD of M3 (left slot) and M4 (right slot)
+SD2,11,MCASP0_AXR2,A26,magenta,SD of M5 (left slot) and M6 (right slot)
+SD3,36,MCASP0_AXR3,A25,brown,SD of M7 (left slot) and M8 (right slot)
