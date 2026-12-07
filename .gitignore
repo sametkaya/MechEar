@@ -23,3 +23,6 @@ _to_delete/
 # OS
 Thumbs.db
 .DS_Store
+
+# Deployment packages built for the board
+deploy/

@@ -95,7 +95,8 @@ class MainWindow_Controller():
 
     # region worker signals (these run in the GUI thread)
     def OnLevel(self, level_db):
-        self.ui.lbl_status_level.setText(f"Level: {level_db:.0f} dBFS")
+        drops = getattr(self.pipeline.source, "overflows", 0) if self.pipeline is not None else 0
+        self.ui.lbl_status_level.setText(f"Level: {level_db:.0f} dBFS" + (f"\nDropped blocks: {drops}" if drops else ""))
         return
 
     def OnTruth(self, truth):

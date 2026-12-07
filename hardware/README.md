@@ -72,10 +72,13 @@ with its sound hole over a hole in the cylinder wall, flush with the surface and
 
 ## Still missing
 
-- A device-tree overlay that enables McASP0 as a 6-channel capture device (pin groups
-  `hat_12_audio`, `hat_35_audio`, `hat_38_audio`, `hat_40_audio`, `hat_11_audio`; three
-  serializers set to receive; McASP0 as clock master). None of the stock overlays does this.
-- Confirmation that the board kernel has an I2S microphone codec driver
-  (for example `ICS43432` or the generic `dmic`/`spdif-dir` codecs).
-- The overlay is needed only for live operation. The jury runs the project on test-set
-  files, so `kurulum.sh` must not touch the board's boot configuration.
+- Nothing has been tested on hardware yet.
+- The board kernel must provide the `linux,spdif-dir` dummy codec (`CONFIG_SND_SOC_SPDIF`);
+  if it does not, the overlay needs another capture-only codec node.
+- Channel order in the eight-channel stream has to be confirmed with a tap test and written
+  into `audio.channel_map` in `configs/live.yaml`.
+
+The device-tree overlay that enables McASP0 as a capture device now lives in
+`hardware/overlays/` together with its install and test steps. The overlay is needed only
+for live operation; the jury runs the project on test-set files, so `kurulum.sh` must not
+touch the board's boot configuration.

@@ -1,0 +1,59 @@
+/*
+ * Same as k3-am67a-t3-gem-o1-mechear-mic.dts but only AXR0 (header pin 38) is read,
+ * so two microphones are enough: M1 with L/R to GND, M2 with L/R to 3.3 V.
+ * Use this first: it proves clocks, format and wiring before eight modules are soldered.
+ * Capture is then 2 channels instead of 8.
+ */
+/dts-v1/;
+/plugin/;
+
+&main_pmx0 {
+	mechear_mic2_pins: mechear-mic2-pins {
+		pinctrl-single,pins = <
+			0x01a4 0x00050000	/* (D25) MCASP0_ACLKX, header pin 12 */
+			0x01a8 0x00050000	/* (C26) MCASP0_AFSX,  header pin 35 */
+			0x01a0 0x00050000	/* (F23) MCASP0_AXR0,  header pin 38 */
+		>;
+	};
+};
+
+&mcasp0 {
+	status = "okay";
+	#sound-dai-cells = <0>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&mechear_mic2_pins>;
+	op-mode = <0>;
+	tdm-slots = <2>;
+	serial-dir = <
+		2
+	>;
+	tx-num-evt = <0>;
+	rx-num-evt = <32>;
+};
+
+&{/} {
+	mechear_codec2: mechear-codec {
+		compatible = "linux,spdif-dir";
+		#sound-dai-cells = <0>;
+		status = "okay";
+	};
+
+	sound-mechear {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "MechEar";
+		simple-audio-card,format = "i2s";
+		simple-audio-card,bitclock-master = <&mechear_cpu2>;
+		simple-audio-card,frame-master = <&mechear_cpu2>;
+		status = "okay";
+
+		mechear_cpu2: simple-audio-card,cpu {
+			sound-dai = <&mcasp0>;
+			dai-tdm-slot-num = <2>;
+			dai-tdm-slot-width = <32>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&mechear_codec2>;
+		};
+	};
+};
