@@ -14,6 +14,8 @@ input until one of these is installed. Both are written against the board's own 
 
 ## Single microphone first
 
+Wiring drawing: `hardware/mic_single_wiring.png` (`_tr` for the Turkish version).
+
 The 2-channel overlay also covers a single microphone: wire only M1 and leave the second
 slot empty. Six wires, nothing else:
 

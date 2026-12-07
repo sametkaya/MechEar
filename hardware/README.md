@@ -11,7 +11,9 @@ No sound card or microcontroller sits in between.
 | `mic_array_schematic.png` / `.pdf` | Circuit schematic of the microphone array |
 | `wiring_diagram.png` / `.pdf` | Wiring between the microphone cylinder and the 40-pin header |
 | `pinmap.csv` | Signal, header pin, McASP0 function, SoC ball, wire colour |
-| `draw_diagrams.py` | Regenerates both drawings (`--lang en` or `--lang tr`) |
+| `mic_single_wiring.png` / `.pdf` (+ `_tr`) | Wiring for the single-microphone bring-up test |
+| `draw_diagrams.py` | Regenerates the array drawings (`--lang en` or `--lang tr`) |
+| `draw_1mic_diagram.py` | Regenerates the single-microphone drawing (`--lang en` or `--lang tr`) |
 
 ## Connections
 
