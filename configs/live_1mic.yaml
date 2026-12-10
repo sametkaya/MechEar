@@ -13,8 +13,11 @@ engine:
     # tidl_tools_path: /opt/...    # set if the board's runtime asks for it
 
 audio:
-  sample_rate: 16000
+  sample_rate: 16000               # must be a rate the McASP clock divides exactly: 16000, 32000 and
+                                   # 48000 do, 44100 does not. Check with board_check.py rates.
   block_ms: 100
+  highpass_hz: 30                  # removes the microphones' sub-30 Hz rumble; 0 turns it off.
+                                   # Only the Microphone source is filtered, and the features start at 50 Hz.
   device: "hw:MechEar,0"           # the card the overlay creates; use plughw:MechEar,0 if the format is refused
   channels: 2                      # the I2S frame always has two slots, so two are opened
   channel_map: [0]                 # only slot 0 is wired; use [1] instead if L/R went to 3.3 V

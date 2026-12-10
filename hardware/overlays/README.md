@@ -58,6 +58,7 @@ The INMP441 sends 24 bits inside a 32-bit slot, so `S32_LE` is the native format
 Set `audio.device` in `configs/live.yaml` to `hw:MechEar,0` (or `plughw:MechEar,0`), keep
 `channels` at 2 for the 2-channel overlay and 8 for the full one, and run:
 
+    python3 scripts/board_check.py rates  --config configs/live_1mic.yaml
     python3 scripts/board_check.py record --config configs/live_1mic.yaml --seconds 10
 
 It reports the measured sample rate, dropped blocks and the level of every channel, and
@@ -70,5 +71,5 @@ saves a wav under `recordings/` to copy to a PC and listen to.
 | no card in `arecord -l` | overlay not loaded (missing `-@`, wrong file name in `uEnv.txt`), or the kernel has no `linux,spdif-dir` codec (`CONFIG_SND_SOC_SPDIF`) |
 | card appears, all channels silent | L/R pin not wired, or SCK/WS swapped; check 3.3 V on pin 1 first |
 | only one of a pair is heard | both microphones of that line have the same L/R level |
-| measured rate wrong, 1 kHz tone lands at 333 Hz | McASP cannot divide its clock to 1.024 MHz; capture at 48 kHz and resample to 16 kHz in software |
+| measured rate wrong, the test tone lands at the wrong frequency | the rate asked for cannot be made exactly. The McASP clock comes from the 24.576 MHz family: 16000, 32000 and 48000 divide exactly, 44100 does not. Run `board_check.py rates` to see which rates the device really delivers, and stay on one that reads OK |
 | loud buzz or clipping | missing ground return in the cable, or cable longer than about 20 cm |

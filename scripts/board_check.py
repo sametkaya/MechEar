@@ -7,6 +7,8 @@
     python3 scripts/board_check.py levels --seconds 5         record and print the level of every channel
                                                               (tap one microphone at a time to find the channel order)
     python3 scripts/board_check.py classify --wav clip.wav    classify one 16 kHz wav file
+    python3 scripts/board_check.py rates                      try the usual sample rates and measure what the
+                                                              device really delivers for each one
     python3 scripts/board_check.py record --seconds 10        record through the same path as the application,
                                                               check the real sample rate, save a wav to listen to
                                                               (play a 1000 Hz tone near the array during the test)
@@ -91,9 +93,54 @@ def record(cfg, a):
     print(f"\nsaved {path}  ({x.shape[1]} channels, {len(x) / sr:.2f} s) - open it in Audacity and listen to each channel")
 
 
+def rates(cfg, a):
+    """Asks the device for each of the usual sample rates and measures what it really delivers.
+
+    The McASP clock on this board comes from the 24.576 MHz family, where 16000, 32000 and
+    48000 divide exactly and 44100 does not. When a rate cannot be made exactly the driver
+    still reports the rate that was asked for, so the only way to catch it is to count the
+    samples that arrive against the clock.
+    """
+    import queue
+
+    import sounddevice as sd
+
+    au = cfg["audio"]
+    ch = au["channels"]
+    print(f"device {au['device']!r}, {ch} channel(s), {a.seconds:.0f} s per rate\n")
+    print(f"  {'asked':>7}  {'accepted':>8}  {'measured':>9}  {'error':>7}   verdict")
+    for sr in [int(r) for r in a.rates.split(",")]:
+        try:
+            sd.check_input_settings(device=au["device"], channels=ch, samplerate=sr, dtype="float32")
+        except Exception as e:
+            print(f"  {sr:7d}  {'no':>8}  {'-':>9}  {'-':>7}   {type(e).__name__}: {str(e).strip()[:60]}")
+            continue
+        q: queue.Queue = queue.Queue()
+        block = max(64, int(sr * au["block_ms"] / 1000))
+        try:
+            with sd.InputStream(device=au["device"], channels=ch, samplerate=sr, blocksize=block,
+                                dtype="float32", callback=lambda d, f, t, st: q.put((time.monotonic(), len(d)))):
+                start = time.monotonic()
+                times, counts = [], []
+                while time.monotonic() - start < a.seconds:
+                    t, n = q.get(timeout=5.0)
+                    times.append(t); counts.append(n)
+        except Exception as e:
+            print(f"  {sr:7d}  {'yes':>8}  {'-':>9}  {'-':>7}   open failed: {type(e).__name__}: {e}")
+            continue
+        if len(times) < 3:
+            print(f"  {sr:7d}  {'yes':>8}  {'-':>9}  {'-':>7}   too few blocks arrived")
+            continue
+        got = sum(counts[1:]) / (times[-1] - times[0])          # first block excluded: start-up delay
+        err = 100.0 * (got / sr - 1.0)
+        mark = "OK" if abs(err) < 1.0 else f"WRONG - sounds {sr / got:.3f}x off"
+        print(f"  {sr:7d}  {'yes':>8}  {got:9.0f}  {err:+6.2f}%   {mark}")
+    print("\nA rate that is accepted but measures wrong is the one to avoid; pick a rate that reads OK.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["bench", "devices", "levels", "classify", "record"])
+    ap.add_argument("command", choices=["bench", "devices", "levels", "classify", "record", "rates"])
     ap.add_argument("--config", default=os.path.join(ROOT, "configs", "live.yaml"))
     ap.add_argument("--engine", choices=["cpu", "tidl"], default="cpu")
     ap.add_argument("--runs", type=int, default=30)
@@ -101,6 +148,7 @@ def main():
     ap.add_argument("--wav")
     ap.add_argument("--out", default=os.path.join(ROOT, "recordings"), help="record: folder for the wav file")
     ap.add_argument("--tone", type=float, default=1000.0, help="record: frequency of the test tone, Hz")
+    ap.add_argument("--rates", default="8000,16000,22050,32000,44100,48000", help="rates: comma separated list to try")
     a = ap.parse_args()
     cfg = yaml.safe_load(open(a.config, encoding="utf-8"))
 
@@ -127,6 +175,9 @@ def main():
 
     elif a.command == "record":
         record(cfg, a)
+
+    elif a.command == "rates":
+        rates(cfg, a)
 
     elif a.command == "classify":
         import soundfile as sf

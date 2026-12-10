@@ -22,7 +22,7 @@ Settings: `configs/live.yaml`. Packages: `requirements-board.txt`.
 | `mechear/engine.py` | ONNX Runtime classifier (CPU or TIDL) |
 | `mechear/doa.py` | SRP-PHAT azimuth estimation, free-field and rigid-cylinder delay models |
 | `mechear/sources.py` | microphone, file and simulation sources |
-| `scripts/board_check.py` | checks without a display: latency, audio devices, channel levels |
+| `scripts/board_check.py` | checks without a display: latency, audio devices, channel levels, real sample rate (`rates`), test recording (`record`) |
 
 ## Threads
 
@@ -36,6 +36,9 @@ Settings: `configs/live.yaml`. Packages: `requirements-board.txt`.
 ## Sources
 
 - **Microphone**: ALSA device from `audio.device`. With one channel the direction panel stays off.
+  A high-pass at `audio.highpass_hz` (30 Hz by default) takes out the rumble the MEMS microphones
+  put out below about 30 Hz; without it that rumble sets the level normalisation and fills the
+  lowest mel bands. The File and Simulation sources are not filtered.
 - **File**: a 16 kHz wav played in a loop; files with one channel per microphone also give a direction.
 - **Simulation**: dataset clips turned into a multi-channel scene, each clip from a new azimuth
   (`sim` section; set `noise_file` to add platform noise). The status box shows the true azimuth.

@@ -1,6 +1,7 @@
 """Audio sources for the live application. Every source yields float32 blocks of shape (block, channels).
 
-  MicSource   ALSA capture through sounddevice (the INMP441 array on McASP0, or any USB microphone)
+  MicSource   ALSA capture through sounddevice (the INMP441 array on McASP0, or any USB microphone),
+              with a high-pass that removes the microphones' sub-30 Hz rumble
   FileSource  plays a wav file in a loop at real-time speed (mono or multi-channel)
   SimSource   builds a multi-channel scene (one channel per microphone) from mono dataset clips: each clip arrives from a new
               azimuth, optionally mixed with platform noise that is identical on all channels
@@ -8,6 +9,7 @@
 from __future__ import annotations
 
 import glob
+import math
 import os
 import queue
 import random
@@ -101,11 +103,45 @@ class SimSource(_Paced):
         return x.astype(np.float32)
 
 
+class _HighPass:
+    """Removes the rumble the MEMS microphones put out below about 30 Hz.
+
+    That rumble is DC drift and 1/f noise, not sound: in a quiet room it measured -41 dBFS
+    with 94 percent of its energy under 10 Hz. It dominates the window RMS, so the level
+    normalisation in engine.normalise_level ends up driven by the rumble instead of by the
+    sound, and it fills the lowest mel bands. The feature front end starts at 50 Hz, so
+    cutting below that costs the network nothing.
+
+    The filter is x minus a moving average applied twice, which is a linear-phase FIR
+    high-pass. Both averages are computed with cumulative sums, so there is no per-sample
+    Python loop and the cost does not grow with the filter length - the capture thread on
+    the board has to keep up in Python. Group delay is L - 1 samples (about 11 ms at the
+    default cutoff) and is identical on every channel, so direction finding is unaffected.
+    """
+
+    def __init__(self, cutoff_hz: float, sample_rate: int, channels: int):
+        self.L = max(3, int(round(0.42 * sample_rate / cutoff_hz)))
+        self.pad = 2 * (self.L - 1)
+        self.hist = np.zeros((self.pad, channels), dtype=np.float64)
+
+    def _box(self, v: np.ndarray) -> np.ndarray:
+        c = np.cumsum(np.concatenate([np.zeros((1, v.shape[1])), v]), axis=0)
+        return (c[self.L:] - c[:-self.L]) / self.L
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        x = np.asarray(x, dtype=np.float64)
+        v = np.concatenate([self.hist, x])
+        self.hist = v[-self.pad:].copy()
+        smooth = self._box(self._box(v))                  # length len(x)
+        return (v[self.L - 1:self.L - 1 + len(x)] - smooth).astype(np.float32)
+
+
 class MicSource:
-    def __init__(self, device, channels: int, sample_rate: int, block: int, channel_map=None):
+    def __init__(self, device, channels: int, sample_rate: int, block: int, channel_map=None, highpass_hz: float = 30.0):
         self.device, self.channels_in, self.sr, self.block = device, channels, sample_rate, block
         self.map = list(channel_map) if channel_map else list(range(channels))
         self.channels = len(self.map)
+        self.highpass = _HighPass(highpass_hz, sample_rate, self.channels) if highpass_hz and highpass_hz > 0 else None
         self.truth = None
         self._q: queue.Queue = queue.Queue(maxsize=50)
         self._stream = None
@@ -131,7 +167,8 @@ class MicSource:
             self._stream.stop(); self._stream.close(); self._stream = None
 
     def read(self) -> np.ndarray:
-        return self._q.get(timeout=2.0)[:, self.map]
+        x = self._q.get(timeout=2.0)[:, self.map]
+        return x if self.highpass is None else self.highpass(x)
 
 
 def make_source(cfg: dict, kind: str, root: str):
@@ -139,7 +176,8 @@ def make_source(cfg: dict, kind: str, root: str):
     block = int(a["sample_rate"] * a["block_ms"] / 1000)
     full = lambda p: p if (p is None or os.path.isabs(p)) else os.path.join(root, p)
     if kind == "mic":
-        return MicSource(a["device"], a["channels"], a["sample_rate"], block, a.get("channel_map"))
+        return MicSource(a["device"], a["channels"], a["sample_rate"], block, a.get("channel_map"),
+                         a.get("highpass_hz", 30.0))
     if kind == "file":
         return FileSource(full(a["file"]), a["sample_rate"], block)
     if kind == "sim":
